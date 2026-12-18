@@ -1,23 +1,34 @@
 # Corridor
 
-A virtual office for teams that went remote. You get the same buildings, floors and rooms you had on site, you can see who's around, and you start a conversation by walking over, the way you did in the office.
+[![ci](https://github.com/MohSamer682/Corridor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MohSamer682/Corridor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status:** early. The project skeleton is in: build, CI, the shared `common` module (domain exceptions and the JSON error handler), the module boundary test, and the UI shell with routing. None of the office features exist yet. The first release is planned to cover sign-in, the office map, presence, chat, voice and video, attendance, meetings and announcements. `docs/adr/` has the decisions already made for those.
+**A virtual office where you start a conversation by walking over.**
 
-## Stack
+Remote teams lose the small signals of an office: who is in, who is free, who is already talking. Corridor gives a team its buildings, floors and rooms back, so you can see who is around and go to them.
 
-- Backend: Java 21, Spring Boot 4.1, Spring Modulith, Spring Data JPA, Flyway, PostgreSQL 17.
-- Frontend: React 18, TypeScript, Vite, Tailwind.
-- Tests: JUnit 5, Testcontainers, Vitest, React Testing Library, Playwright.
-- Planned, per the ADRs: STOMP over WebSocket for presence and chat, WebRTC for voice and video (peer to peer for small groups, LiveKit for meetings), React Three Fiber for the office view.
+## Status
 
-## Run it locally
+In progress. `main` holds the foundation: the build, CI, error handling, module boundary checks and the UI shell. The features are built on branches and move through [stacked pull requests](https://github.com/MohSamer682/Corridor/pulls): sign-in, the 3D office, presence, chat and calls, attendance, meetings, announcements and a Jira board.
 
-JDK 21, Node 22 and Docker.
+To try the features, check out the newest branch in the stack. Its README lists the demo accounts.
+
+## Decisions worth reading
+
+Each choice that would be hard to undo has a short record in [docs/adr](docs/adr). Good ones to start with:
+
+- [One deployable, strict modules](docs/adr/ADR-001-modular-monolith.md). `ModularityTests` fails the build when a module reaches into another's internals.
+- [Presence kept in memory](docs/adr/ADR-006-presence-in-memory.md)
+- [Room booking](docs/adr/ADR-007-room-booking-constraint.md)
+- [Voice and video](docs/adr/ADR-005-webrtc-media.md)
+
+## Run it
+
+You need JDK 21, Node 22 and Docker.
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local   # mvnw.cmd on Windows
-cd ui && npm ci && npm run dev
+cd ui && npm ci && npm run dev                            # second terminal
 ```
 
 The `local` profile starts PostgreSQL, Mailpit and LiveKit from `compose.yaml`. The API is on http://localhost:8080 and the UI on http://localhost:5173.
@@ -27,20 +38,18 @@ The `local` profile starts PostgreSQL, Mailpit and LiveKit from `compose.yaml`. 
 ```bash
 ./mvnw verify                  # unit and integration tests, formatting, Checkstyle, coverage
 cd ui && npx vitest run        # component tests
-cd ui && npx playwright test   # end-to-end
+cd ui && npx playwright test   # end to end
 ```
 
-Integration tests start PostgreSQL in Docker, so Docker has to be running. CI runs all three plus `npm run lint` and `npm run build`.
+Integration tests run against a real PostgreSQL in Docker, so Docker has to be running.
 
-## Where things live
+## Stack
 
-| Path | What |
+| Part | Built with |
 |---|---|
-| `src/main/java/com/corridor/office/<module>` | One package per Spring Modulith module. Only `common` so far. `ModularityTests` fails the build if a module reaches into another's internals. |
-| `src/main/resources/db/migration` | Flyway migrations, once there's a schema. Hibernate only validates it. |
-| `ui/` | The React app. |
-| `compose.yaml` | Local PostgreSQL, Mailpit and LiveKit. |
-| `docs/adr/` | Architecture decision records. |
+| Backend | Java 21, Spring Boot 4.1, Spring Modulith, Spring Data JPA, Flyway, PostgreSQL 17 |
+| Frontend | React 18, TypeScript, Vite, Tailwind |
+| Feature branches add | STOMP over WebSocket, WebRTC, LiveKit, React Three Fiber |
 
 ## Configuration
 
