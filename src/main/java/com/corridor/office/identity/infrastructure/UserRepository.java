@@ -31,6 +31,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @EntityGraph(attributePaths = "team")
     List<User> findByOrganizationIdAndStatus(UUID organizationId, UserStatus status);
 
+    @EntityGraph(attributePaths = "team")
+    List<User> findByOrganizationIdAndStatusAndTeamId(UUID organizationId, UserStatus status, UUID teamId);
+
     long countByTeamId(UUID teamId);
 
     @Query(

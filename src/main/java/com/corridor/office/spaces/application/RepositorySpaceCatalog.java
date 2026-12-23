@@ -13,8 +13,10 @@ import com.corridor.office.spaces.infrastructure.FloorRepository;
 import com.corridor.office.spaces.infrastructure.RoomRepository;
 import com.corridor.office.spaces.infrastructure.SeatRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,12 @@ class RepositorySpaceCatalog implements SpaceCatalog {
         return floors.findInOrganization(floorId, organizationId)
                 .flatMap(floor -> layouts.findByFloorIdAndVersion(floorId, floor.currentLayoutVersion()))
                 .map(layout -> layout.grid());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasFloor(UUID organizationId, UUID floorId) {
+        return floors.existsInOrganization(floorId, organizationId);
     }
 
     @Override
@@ -77,11 +85,7 @@ class RepositorySpaceCatalog implements SpaceCatalog {
     @Transactional(readOnly = true)
     public List<BookableRoom> bookableRooms(UUID organizationId) {
         var rooms = this.rooms.findBookable(organizationId);
-        var places = floors
-                .findAllById(rooms.stream().map(Room::floorId).distinct().toList())
-                .stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        Floor::id, f -> f.building().name() + " \u00b7 " + f.code()));
+        var places = placesOf(floors, rooms);
         return rooms.stream()
                 .map(room -> new BookableRoom(room.id(), room.name(), room.floorId(), places.get(room.floorId())))
                 .toList();
@@ -97,6 +101,12 @@ class RepositorySpaceCatalog implements SpaceCatalog {
                         (room.minX() + room.maxX() + 1) / 2.0,
                         (room.minY() + room.maxY() + 1) / 2.0,
                         room.name()));
+    }
+
+    /** "Corridor HQ · L2" for each floor the rooms are on, in one query. */
+    static Map<UUID, String> placesOf(FloorRepository floors, List<Room> rooms) {
+        return floors.findWithBuildingByIdIn(rooms.stream().map(Room::floorId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Floor::id, f -> f.building().name() + " \u00b7 " + f.code()));
     }
 
     // Office desks belong to whoever HR gave the office to, so sitting there claims nothing.

@@ -3,7 +3,6 @@ package com.corridor.office.spaces.application;
 import com.corridor.office.common.domain.ConflictException;
 import com.corridor.office.common.domain.NotFoundException;
 import com.corridor.office.common.security.CurrentUser;
-import com.corridor.office.spaces.domain.Floor;
 import com.corridor.office.spaces.domain.Room;
 import com.corridor.office.spaces.domain.RoomKind;
 import com.corridor.office.spaces.events.OfficeAssigned;
@@ -11,7 +10,6 @@ import com.corridor.office.spaces.infrastructure.FloorRepository;
 import com.corridor.office.spaces.infrastructure.RoomRepository;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -60,10 +58,7 @@ public class OfficeAssignmentService {
     @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public List<OfficeSlot> list(CurrentUser actor) {
         var offices = rooms.findOffices(actor.organizationId());
-        var where = floors
-                .findAllById(offices.stream().map(Room::floorId).distinct().toList())
-                .stream()
-                .collect(Collectors.toMap(Floor::id, f -> f.building().name() + " · " + f.code()));
+        var where = RepositorySpaceCatalog.placesOf(floors, offices);
         return offices.stream()
                 .map(room -> new OfficeSlot(room.id(), room.name(), where.get(room.floorId()), room.ownerId()))
                 .toList();

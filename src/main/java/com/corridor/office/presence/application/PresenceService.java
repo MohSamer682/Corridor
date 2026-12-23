@@ -143,7 +143,7 @@ public class PresenceService implements OnlinePeople {
         var floor = floors.get(floorId);
         return floor != null
                 ? floor.organizationId.equals(viewer.organizationId())
-                : spaces.grid(viewer.organizationId(), floorId).isPresent();
+                : spaces.hasFloor(viewer.organizationId(), floorId);
     }
 
     @Scheduled(fixedRate = 100)

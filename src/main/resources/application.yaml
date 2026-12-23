@@ -5,9 +5,22 @@ spring:
   jpa:
     open-in-view: false
     hibernate.ddl-auto: validate
+    properties:
+      # Load lazy links in batches instead of one query each, group inserts and updates into JDBC batches,
+      # and pad IN lists so their query plans are reused.
+      hibernate.default_batch_fetch_size: 50
+      hibernate.jdbc.batch_size: 50
+      hibernate.order_inserts: true
+      hibernate.order_updates: true
+      hibernate.query.in_clause_parameter_padding: true
   flyway.locations: classpath:db/migration
   lifecycle.timeout-per-shutdown-phase: 20s
 server.shutdown: graceful
+# Larger JSON answers (campus, layouts, audit pages) go out gzipped when the browser accepts it.
+server.compression:
+  enabled: true
+  mime-types: application/json,application/problem+json
+  min-response-size: 2KB
 management:
   endpoints.web.exposure.include: health,info
   endpoint.health.probes.enabled: true
