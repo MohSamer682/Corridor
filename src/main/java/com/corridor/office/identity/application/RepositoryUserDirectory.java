@@ -37,9 +37,10 @@ class RepositoryUserDirectory implements UserDirectory {
     @Override
     @Transactional(readOnly = true)
     public List<Member> members(UUID organizationId, UUID teamId) {
-        return users.findByOrganizationIdAndStatus(organizationId, UserStatus.ACTIVE).stream()
-                .filter(user -> teamId == null
-                        || (user.team() != null && teamId.equals(user.team().id())))
+        var active = teamId == null
+                ? users.findByOrganizationIdAndStatus(organizationId, UserStatus.ACTIVE)
+                : users.findByOrganizationIdAndStatusAndTeamId(organizationId, UserStatus.ACTIVE, teamId);
+        return active.stream()
                 .sorted(Comparator.comparing(User::displayName, String.CASE_INSENSITIVE_ORDER))
                 .map(user -> new Member(
                         user.id(),
